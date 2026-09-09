@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.seoulfit_ui"
+    namespace = "com.seoulfit.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
