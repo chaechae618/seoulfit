@@ -43,6 +43,7 @@ So we defined the problem as **feasibility**, not recommendation quality.
 ## 🏗️ Architecture
 
 ```mermaid
+%%{init: {"htmlLabels": false}}%%
 flowchart LR
     U(["🧳 Traveller chat"]):::input --> C["📝 Collect trip details<br/>dates, areas, diet, pace"]:::ai
     C --> R["🔍 Retrieve one real course per day<br/>LLM judge can say no match"]:::ai
