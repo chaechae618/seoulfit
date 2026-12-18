@@ -1,4 +1,4 @@
-# 관련 연구 정리 — LLM 기반 여행 일정 생성과 검증·수리
+# 관련 연구 정리 — LLM 기반 여행 일정 생성과 검증, 수리
 
 SeoulFit이 서 있는 연구 흐름을 팀 공유용으로 정리한 문서다.
 우리 시스템과 구조가 겹치는 논문만 골랐고, 각 항목은 ① 무엇을 했나 ② 우리 코드의 어느 부분과 대응하나 순으로 적었다.
@@ -10,7 +10,7 @@ SeoulFit이 서 있는 연구 흐름을 팀 공유용으로 정리한 문서다.
 
 ## 1. 한눈에 보기
 
-| 논문 | 시점 | 게재 | 생성 | 검증·수리 |
+| 논문 | 시점 | 게재 | 생성 | 검증, 수리 |
 |---|---|---|---|---|
 | TravelPlanner | 2024.02 | ICML 2024 | 벤치마크 | 벤치마크 |
 | ITINERA | 2024.02 | EMNLP 2024 Industry | ✅ | ✗ |
@@ -29,13 +29,13 @@ SeoulFit이 서 있는 연구 흐름을 팀 공유용으로 정리한 문서다.
 
 **ATLAS: Constraints-Aware Multi-Agent Collaboration for Real-World Travel Planning**
 Jihye Choi, Jinsung Yoon, Jiefeng Chen, Somesh Jha, Tomas Pfister (Google Cloud AI Research + UW-Madison, 2025.09)
-https://arxiv.org/abs/2509.25586 · https://openreview.net/pdf?id=mIYGiBf9Pm
+https://arxiv.org/abs/2509.25586 × https://openreview.net/pdf?id=mIYGiBf9Pm
 
 ### 무엇을 했나
 
 일정 생성과 제약 위반 수리를 하나의 멀티에이전트 프레임워크 안에 넣었다. 세 축으로 구성된다.
 
-1. **Dynamic constraint management** — 대화가 진행되며 추가·변경되는 제약을 명시적으로 추적한다.
+1. **Dynamic constraint management** — 대화가 진행되며 추가, 변경되는 제약을 명시적으로 추적한다.
    명시적 제약뿐 아니라 암묵적 제약, 실행 중 변하는 제약까지 대상으로 삼는다.
 2. **Iterative plan critique** — 생성된 일정을 비평해 위반을 찾아내고 그 내용을 되먹여 다시 생성한다.
 3. **Adaptive interleaved search** — 검색과 계획을 분리하지 않고 번갈아 수행한다.
@@ -55,7 +55,7 @@ ATLAS의 세 축이 우리 백엔드 구조와 거의 일대일로 대응한다.
 |---|---|
 | dynamic constraint management | LangGraph `TravelState` + 멀티턴 intake (한 번에 하나씩 슬롯 채우기) |
 | iterative plan critique | `critic_repair.py`, `guardrail_gate.py` |
-| adaptive interleaved search | `retrieve_node` → `plan_node` 사이 TourAPI·ODsay·Google Places 실시간 호출 |
+| adaptive interleaved search | `retrieve_node` → `plan_node` 사이 TourAPI, ODsay, Google Places 실시간 호출 |
 | 실환경 평가 (라이브 정보 + 멀티턴) | 우리 평가 환경 그대로 |
 
 특히 두 번째 실험 설정 — 정적 데이터셋이 아니라 **살아있는 API와 멀티턴 대화가 있는 환경** — 이
@@ -74,7 +74,7 @@ ODsay 대중교통 실이동시간, 식사 슬롯(`meal_slots.py`), 일자별 �
 ### TP-RAG / EvoRAG — 우리 anchor course 구조의 직접 근거
 
 **TP-RAG: Benchmarking Retrieval-Augmented LLM Agents for Spatiotemporal-Aware Travel Planning**
-Ni et al., EMNLP 2025 Main · https://arxiv.org/abs/2504.08694 · https://aclanthology.org/2025.emnlp-main.626/
+Ni et al., EMNLP 2025 Main, https://arxiv.org/abs/2504.08694 × https://aclanthology.org/2025.emnlp-main.626/
 
 실제 여행기에서 추출한 **동선(trajectory) 자체를 검색해** LLM에 넣는 방식을 벤치마크로 만들고,
 EvoRAG라는 방법도 함께 제안했다. 데이터는 실제 쿼리 2,348건, 정밀 주석 POI 85,575개,
@@ -92,12 +92,12 @@ EvoRAG는 계획 후보 집단을 세대에 걸쳐 진화시키며 이 충돌을
 여러 코스를 섞을 때 생기는 모순(중복 장소, 엉킨 동선)이 두 번째 발견과 같은 문제다.
 
 단, EvoRAG의 개선 방식은 명시적 critic 없이 집단을 진화시키는 search 기반이라
-우리 규칙 기반 `critic_repair.py`와는 경로가 다르다. 생성·검색 쪽 근거로만 쓴다.
+우리 규칙 기반 `critic_repair.py`와는 경로가 다르다. 생성, 검색 쪽 근거로만 쓴다.
 
 ### ITINERA — 생성 단계의 역할 분리
 
 **ITINERA: Integrating Spatial Optimization with Large Language Models for Open-domain Urban Itinerary Planning**
-Tang et al., EMNLP 2024 Industry Track · https://arxiv.org/abs/2402.07204
+Tang et al., EMNLP 2024 Industry Track, https://arxiv.org/abs/2402.07204
 
 "홍대에서 조용한 카페 위주로 반나절" 같은 자유 서술형 요청으로 도시 내 도보 일정을 만든다.
 ① 요청을 조건 단위로 분해 → ② POI DB에서 후보 선별 → ③ **cluster-aware spatial optimization**으로
@@ -106,23 +106,23 @@ Tang et al., EMNLP 2024 Industry Track · https://arxiv.org/abs/2402.07204
 주장은 역할 분리다. **장소 선택권과 순서 결정권을 LLM에게 주지 말 것** —
 선별은 DB에, 순서는 공간 최적화에 맡기고 LLM은 서술만 한다.
 
-**우리와의 관계**: 요청 지역(홍대·성수 등)을 전부 커버하도록 강제하는 로직과
+**우리와의 관계**: 요청 지역(홍대, 성수 등)을 전부 커버하도록 강제하는 로직과
 `DAY_PLAN_REGION_ORDER` 지역 순서 결정이 ③에 해당한다.
 후보 코스와 Google Places에 없는 POI를 제거하는 규칙도 같은 문제의식이다.
 다만 ITINERA는 반나절~하루 단일 경로이고, 우리는 다일차 + 식사 + 영업시간까지 다룬다.
 
 ---
 
-## 4. 검증·수리 이론의 출발점
+## 4. 검증, 수리 이론의 출발점
 
 **Robust Planning with LLM-Modulo Framework: Case Study in Travel Planning**
-Gundawar, Verma, Guan, Valmeekam, Bhambri, Kambhampati (2024.05) · https://arxiv.org/abs/2405.20625
+Gundawar, Verma, Guan, Valmeekam, Bhambri, Kambhampati (2024.05), https://arxiv.org/abs/2405.20625
 
 전제는 **LLM은 자기 계획의 오류를 스스로 검증하지 못한다**는 것.
 그래서 LLM을 생성기로만 쓰고, 정답성은 바깥의 **외부 critic 묶음**이 책임진다.
 계획이 나오면 각 critic이 제약 위반을 판정하고, 통과 못 하면 위반 내용을 프롬프트에 넣어 재생성시킨다.
 
-결과: Chain-of-Thought·ReAct·Reflexion은 사실상 0%에 그친 반면,
+결과: Chain-of-Thought, ReAct, Reflexion은 사실상 0%에 그친 반면,
 이 구조는 GPT-4-Turbo 기준 baseline 대비 **4.6배**, GPT-3.5-Turbo는 0% → 5%.
 
 **우리와의 관계**: 우리가 LLM 자기검증(self-critique) 대신 파이썬 검증 코드를 둔 설계의 근거다.
@@ -134,11 +134,11 @@ Gundawar, Verma, Guan, Valmeekam, Bhambri, Kambhampati (2024.05) · https://arxi
 ## 5. 여행 중 수리(on-trip)에 관한 별도 근거
 
 **Replan, Repair, or Edit? A Unified Empirical Evaluation of Travel Agents for Itinerary Revision under Resource Disruptions**
-Yuan et al. (2026.09) · https://arxiv.org/abs/2609.19654
+Yuan et al. (2026.09), https://arxiv.org/abs/2609.19654
 
 일정이 깨졌을 때 고치는 세 가지 방식을 같은 조건에서 비교했다 —
 전면 재계획(LLM-Z3), 고전적 plan repair(IPyHOPPER), LLM 기반 국소 수정(iTIMO).
-상황은 항공편 취소·숙소 불가·**관광지 휴업**, 단일 disruption 500건 + 복합 disruption 200건.
+상황은 항공편 취소, 숙소 불가, **관광지 휴업**, 단일 disruption 500건 + 복합 disruption 200건.
 
 결과:
 - 복합 disruption은 LLM-Z3(Gemini)가 성공률 최고
@@ -157,7 +157,7 @@ Yuan et al. (2026.09) · https://arxiv.org/abs/2609.19654
 
 ```
 2014~2022   TTDP / Orienteering Problem — 조합최적화 시대
-            POI 집합에서 시간창·영업시간·이동시간 제약 하에 최적 경로를 푼다.
+            POI 집합에서 시간창, 영업시간, 이동시간 제약 하에 최적 경로를 푼다.
             강점: 해의 타당성이 보장됨.  약점: 자유 서술형 요청을 못 받는다.
                 ↓
 2024.02     TravelPlanner (ICML 2024)
@@ -173,12 +173,12 @@ Yuan et al. (2026.09) · https://arxiv.org/abs/2609.19654
             → 이 시점부터 "생성기 LLM + 외부 검증기" 구도가 표준이 된다.
                 ↓
 2024.12 ~   검증기를 무엇으로 만들 것인가로 갈라진다
-2025        · ChinaTravel (ICLR 2026): DSL 기반 제약 검증, neuro-symbolic.
+2025 × ChinaTravel (ICLR 2026): DSL 기반 제약 검증, neuro-symbolic.
               사람 참가자 1,154명 쿼리에서 제약 만족률 37.0%, 순수 신경망 대비 10배
-            · Hao et al. (NAACL 2025): 자연어를 SMT로 번역해 solver로 품.
+           , Hao et al. (NAACL 2025): 자연어를 SMT로 번역해 solver로 품.
               TravelPlanner 93.9% (o1-preview 10%). 불가능하면 unsatisfiable core로
               실패 이유와 수정 제안 제시
-            · Personal Travel Solver (ACL 2025): LLM + 수치 solver, 선호까지 반영
+           , Personal Travel Solver (ACL 2025): LLM + 수치 solver, 선호까지 반영
                 ↓
 2025.04     TP-RAG / EvoRAG (EMNLP 2025) — 검색 대상을 POI에서 동선으로 올린다
             실제 여행기 동선을 참조로 넣으니 공간 효율과 POI 타당성이 올라감
@@ -188,17 +188,17 @@ Yuan et al. (2026.09) · https://arxiv.org/abs/2609.19654
             평가 기준 자체가 "정적 데이터셋 pass rate"에서 "실제 정보로 되는가"로 이동
                 ↓
 2025.10 ~   수리가 세분화된다
-2026        · Iti-Validator: 생성은 남에게 맡기고 검증·교정만 전문화(가드레일)
-            · TripPulse: 리뷰 10만건으로 정성적 요소(쾌적함·혼잡도)까지 반영
-            · Replan/Repair/Edit: "전면 재계획 vs 국소 수리" 자체를 실험으로 비교
-              → 관심사가 계획 생성에서 **계획 유지·보수**로 넘어가는 중
+2026 × Iti-Validator: 생성은 남에게 맡기고 검증, 교정만 전문화(가드레일)
+           , TripPulse: 리뷰 10만건으로 정성적 요소(쾌적함, 혼잡도)까지 반영
+           , Replan/Repair/Edit: "전면 재계획 vs 국소 수리" 자체를 실험으로 비교
+              → 관심사가 계획 생성에서 **계획 유지, 보수**로 넘어가는 중
 ```
 
 **큰 줄기 세 가지**
 
 1. **검증의 외부화** — LLM에게 검증을 맡기는 시도는 실패했고, 외부 검증기(critic/solver/DSL)로 수렴했다.
    우리가 파이썬 검사 코드를 둔 것은 이 흐름 위에 있다.
-2. **평가 환경의 현실화** — 정적 벤치마크 pass rate → 라이브 API·멀티턴 환경 성공률.
+2. **평가 환경의 현실화** — 정적 벤치마크 pass rate → 라이브 API, 멀티턴 환경 성공률.
    우리 셋업(공공데이터 실시간 호출)이 현재 프론티어와 같은 방향이다.
 3. **관심사의 이동** — "어떻게 잘 만들 것인가"에서 "깨졌을 때 어떻게 최소 편집으로 고칠 것인가"로.
    우리 on-trip 재최적화가 여기 해당한다.
@@ -210,10 +210,10 @@ Yuan et al. (2026.09) · https://arxiv.org/abs/2609.19654
 | 축 | 선행 연구 | SeoulFit |
 |---|---|---|
 | 생성 | TP-RAG(동선 검색), ITINERA(공간 최적화) | 추천 코스 anchor 검색 + 지역 커버리지 강제 |
-| 검증 | LLM-Modulo(범용 critic), ChinaTravel(DSL), Hao et al.(SMT) | 한국 공공데이터 기반 규칙 critic (영업시간·이동시간·식사·상한) |
-| 실환경 | ATLAS | 동일 (TourAPI·ODsay·E-Gen 실시간) |
+| 검증 | LLM-Modulo(범용 critic), ChinaTravel(DSL), Hao et al.(SMT) | 한국 공공데이터 기반 규칙 critic (영업시간, 이동시간, 식사, 상한) |
+| 실환경 | ATLAS | 동일 (TourAPI, ODsay, E-Gen 실시간) |
 | 여행 중 | Replan/Repair/Edit | swap 후보 국소 교체 |
-| 그 외 | — | 랜드마크 인식(Gemini Vision), 응급실·여권분실 등 on-trip 지원 |
+| 그 외 | — | 랜드마크 인식(Gemini Vision), 응급실, 여권분실 등 on-trip 지원 |
 
 **빈틈**: 위 논문 중 어느 것도 (a) 실제 국가 공공데이터 제약을 critic으로 쓰고
 (b) 계획 단계를 넘어 여행 중 실행까지 다루지 않는다.
@@ -225,4 +225,4 @@ Yuan et al. (2026.09) · https://arxiv.org/abs/2609.19654
 
 - **DynamoTrip: Self-Healing Multi-Agent LLM Framework** — 문제 정의(constraint amnesia,
   entity hallucination)와 위반 슬롯만 겨냥해 재생성하는 방식이 우리와 매우 가깝지만,
-  ResearchGate에만 있고 저자·게재처가 확인되지 않는다. 참고만 하고 인용은 보류.
+  ResearchGate에만 있고 저자, 게재처가 확인되지 않는다. 참고만 하고 인용은 보류.

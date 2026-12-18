@@ -88,7 +88,7 @@ venv/bin/python evals/bench_run.py score --out $OUT && venv/bin/python evals/ben
 
 **Fair benchmark.** Both arms answer one English request per scenario. SeoulFit gets it as the state the app's intake would build. GPT-4o gets the request text plus an output JSON shape, with no quality instructions. Every stop from either arm goes through the same lookup: Find Place, then legacy Place Details (`opening_hours`, `business_status`, `serves_vegetarian_food`, `reservable`, reviews). Gemini then labels English support, cash-only, reservation-required, cultural friction and diet fit from those reviews only. It never sees the itinerary or which arm the stop came from. The system's own databases play no part in scoring. A stop Google can't find is "DB 미매칭" for both arms.
 
-**Times.** GPT-4o's `start_time` is used as written. SeoulFit has no per-stop time in its output, so it gets the app's own clock: `planner._day_schedule` (10:00 start, `_leg_minutes` between stops, locked meals wait for their window). TF therefore compares SeoulFit's own travel estimate against the 8 + 7·km buffer.
+**Times.** GPT-4o's `start_time` is used as written. SeoulFit has no per-stop time in its output, so it gets the app's own clock: `planner._day_schedule` (10:00 start, `_leg_minutes` between stops, locked meals wait for their window). TF therefore compares SeoulFit's own travel estimate against the 8 + 7 × km buffer.
 
 **Scenarios** (`bench_scenarios.json`). 29 rows form a greedy 2-way covering array over days (1–5, one region per day) × theme (5) × companion (4) × diet (none, vegetarian, vegan, halal) × pace (3) × start day (Mon, Sat). On top of these sit 6 stress cases, each aimed at one metric. The PDF's "5 days / 6 regions" is 5 / 5 here because the app plans one region per day.
 
@@ -101,7 +101,7 @@ venv/bin/python evals/bench_run.py score --out $OUT && venv/bin/python evals/ben
 | OH | Visit [start, start+stay] inside a Google `periods` window on that date. Permanently closed counts as a conflict; no hours or no match counts as unknown |
 | VD ranges (min) | sight 45–150, museum 60–180, cafe 30–75, meal 45–100, shopping 45–150, market 45–120, nightlife 60–240 |
 | SS | Nearest-neighbour path from the day's first stop ÷ actual path, capped at 1 |
-| CP | 0.65·f_avg + 0.35·f_max. f_avg is RD's curve (1 → 8 km); f_max is linear on the day's largest pairwise distance (3 → 12 km) |
+| CP | 0.65 × f_avg + 0.35 × f_max. f_avg is RD's curve (1 → 8 km); f_max is linear on the day's largest pairwise distance (3 → 12 km) |
 | FS | GOOD (1.0): sight→meal, meal→sight, meal→cafe, cafe→sight, sight→cafe, shopping→meal, meal→shopping, sight→shopping. BAD (0.35): cafe→meal, nightlife→sight, same category twice. Otherwise 0.75. p = 0.8 when one category is over 60% of the day's stops, else 1.0 |
 | CC | Evidence is Google `serves_vegetarian_food` (vegetarian only), else the review label. The itinerary's own note is not evidence, because GPT-4o labelled a samgyetang house "vegan-friendly" in the smoke run |
 | AB "guided" | The stop's note mentions reservation/booking/cash/card/queue (word-bounded) |

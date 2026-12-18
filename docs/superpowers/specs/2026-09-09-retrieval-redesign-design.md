@@ -32,19 +32,19 @@ anchors = rerank_courses_by_area(candidates, area)[:k]
 - `"Hongdae cafe Seoul travel itinerary"` 검색 상위 8개에 홍대 코스가 없다.
   임베딩 텍스트가 `제목 + 출처 + 테마 + POI목록`인데, 제목이 `"If you are a backpacker"`
   같은 여행자 유형이라 동네 신호가 들어가지 않는다. `Source: Visit Seoul`은 76개 코스에
-  똑같이 들어가는 잡음이고, 테마 13개 중 `Culture`는 83%·`Modern Seoul`은 74%에 붙어
+  똑같이 들어가는 잡음이고, 테마 13개 중 `Culture`는 83%, `Modern Seoul`은 74%에 붙어
   변별력이 없다.
-- 앱이 묻던 관심사 7개 중 `Cafe`·`Beauty`·`Activity`는 **매칭되는 코스가 0개**였다.
-- `parse_day_segments`가 지역 개수로 날짜를 자동 분할한다. 3일 + 홍대·성수면
+- 앱이 묻던 관심사 7개 중 `Cafe`, `Beauty`, `Activity`는 **매칭되는 코스가 0개**였다.
+- `parse_day_segments`가 지역 개수로 날짜를 자동 분할한다. 3일 + 홍대, 성수면
   Day1 홍대 / Day2-3 성수. 사용자에게 물어본 적이 없다.
 
 ## 무엇을
 
-검색을 **필터 먼저, 랭킹 나중**으로 뒤집는다. 날짜별 지역·관심사는 사용자가 직접 정하고,
+검색을 **필터 먼저, 랭킹 나중**으로 뒤집는다. 날짜별 지역, 관심사는 사용자가 직접 정하고,
 순위는 사용자가 적은 여행 목적과 코스 `purpose`의 의미 유사도로 매긴다.
 
 ```
-채팅 6턴          travel_dates · category · companion · pace · restrictions · purpose
+채팅 6턴          travel_dates, category, companion, pace, restrictions, purpose
    ↓
 Day Planner 화면   Day 1 [지역] [관심사]  Day 2 [지역] [관심사]  …
    ↓  POST /day-plan
@@ -60,15 +60,15 @@ retrieve_node ──→ 각 날마다 retrieval.select_anchors(day_spec, k)
 |---|---|
 | 목적을 사용자에게 묻는다 (선택 입력) | "출장 중 반나절", "엄마랑 둘이"는 5개 라벨로 표현 불가. 코스 125개에 `purpose`를 이미 써뒀다 |
 | 목적 매칭은 임베딩 | 어휘 겹침으로는 "프로포즈" ↔ "couple"을 못 잡는다 |
-| 목적 미입력 시 다른 슬롯으로 문장 합성 | 다수 경로. 합성이 `companion`·`pace`를 검색에 처음 쓰이게 한다 |
+| 목적 미입력 시 다른 슬롯으로 문장 합성 | 다수 경로. 합성이 `companion`, `pace`를 검색에 처음 쓰이게 한다 |
 | 관심사 단일 선택 | 복수 AND는 120개 조합 중 12개(10%)가 붕괴. 단일은 60개 중 1개 |
 | 완화는 관심사부터, 지역은 유지 | 지역이 틀린 앵커는 하루 동선 전체를 망가뜨린다. 프롬프트가 "앵커 순서를 뼈대로 쓰라"고 지시하기 때문 |
 | 날짜별 설정은 전용 화면 | 채팅으로 물으면 7일 × 3항목 = 25턴. 각 턴이 Gemini 호출 하나 |
 | 관심사는 채팅에서 한 번 묻고 모든 날의 기본값 | 대부분은 날짜별로 다르게 하고 싶어 하지 않는다 |
 | 지역은 채팅에서 빼고 화면에서만 | 지역은 날짜마다 다른 게 정상 |
-| 검색 로직을 `retrieval.py`로 분리 | `rag.py`가 이미 778줄에 임베딩·청크·재시도·일수파싱·구간분할을 다 갖고 있다 |
+| 검색 로직을 `retrieval.py`로 분리 | `rag.py`가 이미 778줄에 임베딩, 청크, 재시도, 일수파싱, 구간분할을 다 갖고 있다 |
 | FAISS 제거 | 125개는 전수 계산이 더 빠르고 정확하다. FAISS는 필터링된 부분집합 검색을 못 한다 |
-| `constraints`·품질 감점은 이번 범위 밖 | vegan 1건·luxury 1건이라 필터로 쓰면 풀이 빈다 |
+| `constraints`, 품질 감점은 이번 범위 밖 | vegan 1건, luxury 1건이라 필터로 쓰면 풀이 빈다 |
 
 ## 아키텍처
 
@@ -79,7 +79,7 @@ retrieve_node ──→ 각 날마다 retrieval.select_anchors(day_spec, k)
 | `backend/retrieval.py` | 필터 2단 + 유사도 정렬 + 완화 사다리. 공개 함수 `select_anchors` 하나 |
 | `backend/build_vectors.py` | 코스 `purpose` 125개를 임베딩해 `.npz`로 저장. 1회성 배치 |
 | `backend/dataset/course_vectors.npz` | `ids` (125,) + `vectors` (125, 3072) float32, L2 정규화 완료 |
-| `POST /day-plan` | 화면이 날짜별 지역·관심사를 저장 |
+| `POST /day-plan` | 화면이 날짜별 지역, 관심사를 저장 |
 | `lib/screens/trip/day_planner_screen.dart` | N개 행. 기본값이 채워진 채로 열림 |
 
 ### 없어지는 것
@@ -166,7 +166,7 @@ Sinchon × Food & Cafes (2), Sinchon × Shopping (1)
 ### 알려진 한계
 
 지역 필터가 `POI 하나라도`이므로 통과한 풀의 상당수는 그 지역 POI가 하나뿐이다
-— 동대문 83%, 압구정 73%, 마포 67%, 북촌·명동·인사동 62%. 유사도만으로 정렬하면
+— 동대문 83%, 압구정 73%, 마포 67%, 북촌, 명동, 인사동 62%. 유사도만으로 정렬하면
 그런 코스가 1등이 될 수 있다. 이번에는 두지 않고, 문제가 확인되면 동점 처리에
 매칭 개수를 쓰거나 1개짜리를 뒤로 미는 식으로 손본다.
 
@@ -214,7 +214,7 @@ purpose        자유 입력, 건너뛰기 가능 (신규)
 `region` 질문이 빠지고 `purpose`가 들어온다. 턴 수는 6으로 같다.
 
 `FIELD_EXTRACT["purpose"]`는 **정규화하지 않는다** — 사용자 문장을 그대로 저장한다.
-라벨로 뭉개면 임베딩할 게 없어진다. `"skip"`·`"없어요"`·빈 답은 `MISSING` → 빈 문자열.
+라벨로 뭉개면 임베딩할 게 없어진다. `"skip"`, `"없어요"`, 빈 답은 `MISSING` → 빈 문자열.
 
 ### Day Planner 화면 (날짜별)
 
@@ -233,8 +233,8 @@ Day 3   [ Gangnam   ▾ ]   [ Shopping ▾ ]
 
 ```
 지역   커버리지 넓은 순으로 날짜에 배분
-       Jongno(74) · Itaewon(32) · Gangnam(29) · Myeongdong(29)
-       Hongdae(24) · Bukchon(21) · Seongsu(12)
+       Jongno(74), Itaewon(32), Gangnam(29), Myeongdong(29)
+       Hongdae(24), Bukchon(21), Seongsu(12)
 관심사  채팅에서 답한 값을 모든 날에
 ```
 
@@ -293,13 +293,13 @@ Google Places 보충은 그 합집합을 돌고, 프롬프트의 `=== DAY N CAND
 ### 앵커 없음 분기의 알려진 구멍
 
 `[ANCHOR COURSE — none available]`이 나가면 Google Places가 그날을 채우는데,
-현재 Places 보충은 식당·카페·쇼핑·목적 텍스트 검색만 부르고 **관광지를 안 부른다.**
+현재 Places 보충은 식당, 카페, 쇼핑, 목적 텍스트 검색만 부르고 **관광지를 안 부른다.**
 앵커가 없는 날은 카페와 몰로만 채워진다. 이번 범위에 넣지 않되 기록해둔다.
 
 ## 테스트
 
 `select_anchors`는 벡터를 만들지 않고 **받는다**(`vectors=None`이면 필터만).
-필터 사다리·완화·중복 방지를 API 호출 0회로 검증할 수 있어야 한다.
+필터 사다리, 완화, 중복 방지를 API 호출 0회로 검증할 수 있어야 한다.
 
 ```
 test_retrieval.py
@@ -313,8 +313,8 @@ test_retrieval.py
    정렬             가짜 벡터 주입 시 코사인 순서
 
 test_day_plan.py
-   기본값           3일 → Jongno·Itaewon·Gangnam / 7일 → 7개 지역 전부 다름
-   검증             길이 불일치·어휘 밖·day 중복 → 400
+   기본값           3일 → Jongno, Itaewon, Gangnam / 7일 → 7개 지역 전부 다름
+   검증             길이 불일치, 어휘 밖, day 중복 → 400
    왕복             POST 후 GET /state 가 같은 값
 
 test_descriptions.py
@@ -346,15 +346,15 @@ test_checkin_store.py         db fixture 를 줄 conftest.py 가 없음 (5 error
 **Gemini 크레딧 충전.** `build_vectors.py`가 코스 125개를 임베딩해야 하고,
 런타임 질의도 임베딩이 필요하다. 현재 `429 RESOURCE_EXHAUSTED` 상태다.
 
-크레딧 없이도 구현·테스트는 진행할 수 있다 — `select_anchors(vectors=None)`
+크레딧 없이도 구현, 테스트는 진행할 수 있다 — `select_anchors(vectors=None)`
 경로가 필터만으로 동작하고, 그 경로가 테스트 대부분을 덮는다.
 
 ## 이번 범위 밖
 
 | | 왜 |
 |---|---|
-| `constraints` 필터/스코어 | vegan 1건·luxury 1건. Google Places 식당 검색에 제약 키워드를 넣는 쪽이 훨씬 크게 작동한다 |
-| 품질 감점 (`area_heavy`·`no_meal`·`thin`) | 필터 둘 + 정렬 하나로 먼저 돌려보고 판단 |
+| `constraints` 필터/스코어 | vegan 1건, luxury 1건. Google Places 식당 검색에 제약 키워드를 넣는 쪽이 훨씬 크게 작동한다 |
+| 품질 감점 (`area_heavy`, `no_meal`, `thin`) | 필터 둘 + 정렬 하나로 먼저 돌려보고 판단 |
 | 앵커 없는 날의 Google Places 관광지 호출 | 별도 작업 |
 | 채팅과 생성의 완전 분리 (`POST /itinerary`) | 상태 모델 재작성이라 이번 작업의 두 배. `select_anchors(day_spec)` 인터페이스가 그 길을 막지 않는다 |
 | 멀티데이 코스를 통째로 앵커로 쓰기 | "5일 코스를 3일에 어떻게 자를까" 규칙이 필요하다 |

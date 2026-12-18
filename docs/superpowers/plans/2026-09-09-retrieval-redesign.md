@@ -2,9 +2,9 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** 코스 검색을 필터 우선으로 뒤집는다 — 지역·관심사는 사용자가 날짜별로 정한 하드 필터, 순위는 여행 목적과 코스 `purpose`의 임베딩 유사도.
+**Goal:** 코스 검색을 필터 우선으로 뒤집는다 — 지역, 관심사는 사용자가 날짜별로 정한 하드 필터, 순위는 여행 목적과 코스 `purpose`의 임베딩 유사도.
 
-**Architecture:** 새 모듈 `backend/retrieval.py`가 필터·완화·정렬을 전담하고 공개 함수는 `select_anchors` 하나다. 벡터는 FAISS 대신 `.npz` 행렬 하나로 두고 필터가 남긴 부분집합에만 내적을 건다. 날짜별 지역·관심사는 새 Flutter 화면이 받아 `POST /day-plan`으로 체크포인트에 쓴다.
+**Architecture:** 새 모듈 `backend/retrieval.py`가 필터, 완화, 정렬을 전담하고 공개 함수는 `select_anchors` 하나다. 벡터는 FAISS 대신 `.npz` 행렬 하나로 두고 필터가 남긴 부분집합에만 내적을 건다. 날짜별 지역, 관심사는 새 Flutter 화면이 받아 `POST /day-plan`으로 체크포인트에 쓴다.
 
 **Tech Stack:** Python 3.11 / FastAPI / LangGraph (MemorySaver 체크포인트) / numpy / Flutter
 
@@ -18,7 +18,7 @@
 - 관심사 어휘 5개는 **글자 하나까지 고정**이며 세 곳(`graph.FIELD_EXTRACT`, Flutter 칩, `course_descriptions.json`의 `interests`)이 정확히 같은 문자열을 쓴다: `Culture & History`, `Food & Cafes`, `Shopping`, `K-POP & Hallyu`, `Nature & Relaxation`.
 - 지역 키는 `geo.SEOUL_AREA_CENTERS`의 소문자 키다. 앱이 제시하는 12개: `jongno, gangnam, myeongdong, hongdae, seongsu, itaewon, bukchon, mapo, insadong, dongdaemun, sinchon, apgujeong`.
 - `k = 3` 고정.
-- Gemini 크레딧이 현재 소진 상태(`429 RESOURCE_EXHAUSTED`)다. Task 3의 배치 실행과 Task 6의 런타임 임베딩은 충전 후에만 검증 가능하다. 나머지 태스크는 전부 크레딧 없이 진행·테스트된다.
+- Gemini 크레딧이 현재 소진 상태(`429 RESOURCE_EXHAUSTED`)다. Task 3의 배치 실행과 Task 6의 런타임 임베딩은 충전 후에만 검증 가능하다. 나머지 태스크는 전부 크레딧 없이 진행, 테스트된다.
 - 커밋 메시지는 영어. 끝에 `Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>`.
 
 ## 파일 구조
@@ -28,16 +28,16 @@
 | `backend/retrieval.py` (신규) | 코스+설명 조인, 지역/관심사 필터, 완화 사다리, 유사도 정렬, 벡터 로드. 공개: `select_anchors`, `load_vectors`, `DAY_PLAN_REGION_ORDER` |
 | `backend/test_retrieval.py` (신규) | 위 전부를 실데이터 125행으로 검증. 임베딩 호출 0회 |
 | `backend/build_vectors.py` (신규) | 코스 `purpose` 125개 임베딩 → `dataset/course_vectors.npz` |
-| `backend/test_build_vectors.py` (신규) | 정규화·저장·로드 왕복. 임베딩 함수는 주입 |
+| `backend/test_build_vectors.py` (신규) | 정규화, 저장, 로드 왕복. 임베딩 함수는 주입 |
 | `backend/graph.py` (수정) | `region` 질문 제거, `purpose` 질문 추가, `day_plan` 단계 + 기본값 |
 | `backend/state.py` (수정) | `purpose`, `day_specs` 추가 |
-| `backend/api.py` (수정) | `POST /day-plan`, `StateResponse`에 `purpose`·`day_specs` |
+| `backend/api.py` (수정) | `POST /day-plan`, `StateResponse`에 `purpose`, `day_specs` |
 | `backend/test_day_plan.py` (신규) | 기본값 생성, 입력 검증, 왕복 |
 | `backend/planner.py` (수정) | `retrieve_node`가 `select_anchors`를 쓰도록, `requested_areas`를 `day_specs`에서 |
-| `backend/rag.py` (수정) | FAISS·구간분할·dead code 제거 |
+| `backend/rag.py` (수정) | FAISS, 구간분할, dead code 제거 |
 | `lib/models/travel_state.dart` (수정) | `purpose`, `daySpecs` |
 | `lib/services/api_service.dart` (수정) | `postDayPlan` |
-| `lib/screens/trip/day_planner_screen.dart` (신규) | 날짜별 지역·관심사 화면 |
+| `lib/screens/trip/day_planner_screen.dart` (신규) | 날짜별 지역, 관심사 화면 |
 | `test/day_planner_test.dart` (신규) | 화면 위젯 테스트 |
 
 ---
@@ -138,7 +138,7 @@ Expected: FAIL — `ModuleNotFoundError: No module named 'retrieval'`
 - [ ] **Step 3: `backend/retrieval.py`를 쓴다**
 
 ```python
-"""코스 앵커 선택 — 지역·관심사로 거르고, 여행 목적과의 유사도로 순위를 매긴다.
+"""코스 앵커 선택 — 지역, 관심사로 거르고, 여행 목적과의 유사도로 순위를 매긴다.
 
 이 파일 전까지 순위를 정하는 건 임베딩 코사인 하나였고, 지역은 `0 if in_area
 else 1` 이라는 이진 정렬 키로 앞뒤만 갈랐다. 사용자에게 받은 여섯 슬롯 중 검색에
@@ -187,7 +187,7 @@ _courses: list[dict[str, Any]] | None = None
 
 
 def load_courses() -> list[dict[str, Any]]:
-    """코스 데이터에 설명·태그를 course_id 로 병합해 돌려준다 (프로세스당 1회)."""
+    """코스 데이터에 설명, 태그를 course_id 로 병합해 돌려준다 (프로세스당 1회)."""
     global _courses
     if _courses is not None:
         return _courses
@@ -1041,7 +1041,7 @@ class DayPlanRequest(BaseModel):
 
 @app.post("/day-plan", response_model=StateResponse)
 def day_plan(req: DayPlanRequest):
-    """Day Planner 화면이 정한 날짜별 지역·관심사를 저장하고 confirm 으로 넘긴다.
+    """Day Planner 화면이 정한 날짜별 지역, 관심사를 저장하고 confirm 으로 넘긴다.
 
     어휘가 어긋나면 400 으로 시끄럽게 실패한다. retrieval 의 필터는 문자열
     비교라서, 통과시키면 조용히 0개를 반환하고 그날 앵커가 사라진다.
@@ -1122,7 +1122,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 **Files:**
 - Modify: `backend/planner.py:1737-1770` (`make_retrieve_node`), `planner.py:1772+` (`plan_node`의 `requested_areas`)
-- Modify: `backend/rag.py` (FAISS·구간분할·dead code 제거)
+- Modify: `backend/rag.py` (FAISS, 구간분할, dead code 제거)
 - Test: `backend/test_retrieve_node.py`
 
 **Interfaces:**
@@ -1337,7 +1337,7 @@ def _embed_purpose(text: str):
 ```python
 """여행 날짜 파싱. 코스 검색은 retrieval.py 로 옮겼다.
 
-이 파일은 FAISS 인덱스 빌드·임베딩 청크·구간 분할까지 들고 있었다. 그 중
+이 파일은 FAISS 인덱스 빌드, 임베딩 청크, 구간 분할까지 들고 있었다. 그 중
 검색에 해당하는 부분은 전부 retrieval.py 에 있고, 여기에는 자유 텍스트 날짜를
 시작일과 일수로 바꾸는 코드만 남았다.
 """
@@ -1389,7 +1389,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 - Test: `test/day_planner_test.dart`
 
 **Interfaces:**
-- Consumes: `GET /state`의 `day_specs`·`purpose`, `POST /day-plan`
+- Consumes: `GET /state`의 `day_specs`, `purpose`, `POST /day-plan`
 - Produces: `DaySpec` 모델 (`day`, `region`, `interest`), `ApiService.postDayPlan(List<DaySpec>)`
 
 - [ ] **Step 1: 실패하는 테스트를 쓴다**
@@ -1675,7 +1675,7 @@ class _DayRow extends StatelessWidget {
 /opt/homebrew/bin/flutter analyze lib/
 /opt/homebrew/bin/flutter test
 ```
-Expected: 3 passed · `No issues found!` · 기존 Flutter 테스트 전부 통과
+Expected: 3 passed, `No issues found!`, 기존 Flutter 테스트 전부 통과
 
 - [ ] **Step 7: 커밋**
 
@@ -1782,7 +1782,7 @@ Expected: 2 passed
 cd backend && ./venv/bin/python -m pytest -q --ignore=test_reorder_supplements.py --ignore=test_checkin_store.py
 cd backend && ./venv/bin/python -c "import api; print('imports clean')"
 ```
-Expected: 전부 통과 · `imports clean`
+Expected: 전부 통과, `imports clean`
 
 - [ ] **Step 6: 커밋**
 
@@ -1812,7 +1812,7 @@ Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>"
 
 | 스펙 항목 | 태스크 |
 |---|---|
-| `retrieval.py` 필터 사다리·완화·중복 방지 | Task 1 |
+| `retrieval.py` 필터 사다리, 완화, 중복 방지 | Task 1 |
 | 유사도 정렬, 벡터 없을 때 폴백 | Task 2 |
 | `build_vectors.py`, `.npz` | Task 3 |
 | `purpose` 슬롯, `region` 제거, `_recommend_region` 삭제 | Task 4 |
@@ -1839,7 +1839,7 @@ Task 2 Step 3의 `load_vectors`에 다음을 추가한다:
 
 **플레이스홀더 스캔**: TBD/TODO 없음. 모든 코드 단계에 실제 코드가 들어 있다.
 
-**타입 일관성**: `Selection(courses, relaxed, sims)`가 Task 1·2·6에서 같은 이름으로
+**타입 일관성**: `Selection(courses, relaxed, sims)`가 Task 1, 2, 6에서 같은 이름으로
 쓰인다. `base_id`가 Task 1에서 정의되고 6에서 쓰인다. `DaySpec`의 필드명
 (`day`/`region`/`interest`)이 Python `DaySpec` 모델(Task 5)과 Dart `DaySpec`
 (Task 7), `default_day_specs`(Task 5)에서 동일하다. `INTEREST_LABELS`(Python,
