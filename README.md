@@ -22,6 +22,12 @@
 | Stack | Flutter, FastAPI, LangGraph, Gemini 2.5 Flash, Google Places API, ODsay transit API, Python |
 | Result | Android app on ONE store, competition 4th place, reproducible benchmark |
 
+## 📌 Overview
+
+SeoulFit is a Seoul trip planner for foreign visitors that produces itineraries people can actually follow. A traveller describes the trip in a chat. SeoulFit retrieves real day courses that human travellers have walked, has an LLM write a plan on top of them, and then a Critic checks every day against opening hours, travel time, meal times and the traveller's constraints, and a Repair step fixes what fails. It ships as a Flutter app (released on ONE store) backed by FastAPI and LangGraph.
+
+In a blind benchmark against a single GPT call on 9 traveller personas, SeoulFit scored **0.864 against 0.786** and won all 9 (p = 0.004). The gain comes from feasibility (**0.927 against 0.775**), and GPT's plans contained **7 permanently closed venues where SeoulFit's contained none**. The project placed **4th overall at the 2026 Creative Capstone Design Competition**.
+
 ## 💡 Why this exists
 
 > 🏯 *Day 2, 3 p.m. You are standing at a palace gate that is closed on Tuesdays, hungry, because lunch was never on the plan, and the next stop is an hour away.*
