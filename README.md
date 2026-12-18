@@ -7,7 +7,7 @@ In a blind benchmark against a single GPT call on 9 traveller personas, SeoulFit
 
 | | |
 | --- | --- |
-| Context | Hongik University, Industrial Data Engineering, team of three, March to September 2026 |
+| Context | Hongik University, Industrial Data Engineering, team of three, March to August 2026 |
 | My role | Problem definition and user research, 8-LLM comparison, course and place data (opening hours, closures, contamination cleanup), meal slots, Critic and Repair fixes, the first evaluation framework and benchmark, Android release |
 | Team | [kdlee02](https://github.com/kdlee02), [zzhynny](https://github.com/zzhynny) |
 | Stack | Flutter, FastAPI, LangGraph, Gemini 2.5 Flash, Google Places API, ODsay transit API, Python |

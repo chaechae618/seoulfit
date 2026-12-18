@@ -21,7 +21,7 @@ This is the decision log behind SeoulFit: what we assumed, what the data and tes
 
 We started from a simple observation: AI trip plans read well and fail on the street. To check it, we wrote one request with realistic constraints (a foreigner, English only, vegetarian, a budget, K-pop and traditional culture, an unhurried pace) and gave it to 8 LLMs. The places were reasonable. The plans were not: dietary limits were dropped for some meals, days jumped across the city, nothing accounted for rest or for how long transit takes, and no model reasoned about whether a place was open that day.
 
-A survey of international students at Hongik University gave the user side. Open answers mentioned address mismatches between Naver Maps and Kakao Maps, confusing transfers and not knowing local etiquette. 90 % asked for accurate meal information and 90 % for accurate prices.
+A survey of international students at Hongik University gave the user side. Open answers mentioned address mismatches between the two major Korean map apps, confusing transfers and not knowing local etiquette. 90 % asked for accurate meal information and 90 % for accurate prices.
 
 Together they moved the target from "recommend good places" to "produce a day a foreigner can actually do".
 

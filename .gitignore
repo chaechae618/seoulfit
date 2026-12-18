@@ -59,3 +59,8 @@ backend/evals/out/
 # and the key rode 21 unpushed commits before this line existed.
 lib/config/api_keys.dart
 backend/.pytest_cache/
+
+# local secrets: never commit
+.env
+.env.*
+!.env.example
