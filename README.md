@@ -1,9 +1,18 @@
-SeoulFit
-========
+<div align="center">
 
-SeoulFit is a Seoul trip planner for foreign visitors that produces itineraries people can actually follow. A traveller describes the trip in a chat. SeoulFit retrieves real day courses that human travellers have walked, has an LLM write a plan on top of them, and then a Critic checks every day against opening hours, travel time, meal times and the traveller's constraints, and a Repair step fixes what fails. It ships as a Flutter app (released on ONE store) backed by FastAPI and LangGraph.
+# 🗺️ SeoulFit
 
-In a blind benchmark against a single GPT call on 9 traveller personas, SeoulFit scored **0.864 against 0.786** and won all 9 (p = 0.004). The gain comes from feasibility (**0.927 against 0.775**), and GPT's plans contained **7 permanently closed venues where SeoulFit's contained none**. The project placed **4th overall at the 2026 Creative Capstone Design Competition**.
+### A Seoul trip planner that checks whether you can actually walk the plan, not just whether it sounds good
+
+<img src="https://img.shields.io/badge/Award-4th%20place%20capstone-F59E0B?style=for-the-badge" alt="Award 4th place capstone"> <img src="https://img.shields.io/badge/Flutter-Android-02569B?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter Android"> <img src="https://img.shields.io/badge/LangGraph-agents-1C3C3C?style=for-the-badge&logo=langchain&logoColor=white" alt="LangGraph agents"> <img src="https://img.shields.io/badge/Gemini-2.5%20Flash-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white" alt="Gemini 2.5 Flash">
+
+[Journey](docs/JOURNEY.md)
+
+</div>
+
+| 🎯 Problem | 🛠️ What I built | 📈 Result |
+|:--|:--|:--|
+| LLM itineraries sound right but send visitors to closed palaces, shut restaurants and lunch at 3 p.m. | Real walked day courses as the skeleton, an LLM planner on top, then a Critic and a rule-based Repair that check hours, meals, areas and travel time | **0.864 vs 0.786** against a single GPT call, **9 of 9** personas won (p = 0.004)<br>Feasibility **0.927 vs 0.775**<br>**0** closed venues vs **7** |
 
 | | |
 | --- | --- |
@@ -13,17 +22,47 @@ In a blind benchmark against a single GPT call on 9 traveller personas, SeoulFit
 | Stack | Flutter, FastAPI, LangGraph, Gemini 2.5 Flash, Google Places API, ODsay transit API, Python |
 | Result | Android app on ONE store, competition 4th place, reproducible benchmark |
 
-Why this project
-----------------
+## 💡 Why this exists
 
-LLM trip planners are good at sounding right. Ask one for "three days in Seoul, vegetarian, K-pop, not too packed" and it returns a confident list of famous places. Following that list is another matter: a palace on its closing day, a restaurant that shut down last year, lunch at 3 p.m., two districts an hour apart back to back.
+> 🏯 *Day 2, 3 p.m. You are standing at a palace gate that is closed on Tuesdays, hungry, because lunch was never on the plan, and the next stop is an hour away.*
 
-We checked this before building anything. We gave the same constrained request (nationality, English only, vegetarian, budget, K-pop, traditional culture, a relaxed pace) to **8 different LLMs**. The places were plausible, but constraints were dropped, and no model reasoned about travel time, rest or how dense a day was. In parallel, a survey of international students at Hongik University asked what they actually needed on a trip: cultural and etiquette norms, places nearby while moving, accurate prices and meal information, and local events. Price and meal accuracy were each asked for by 90 % of respondents.
+LLM trip planners are good at sounding right. Following them is another matter.
 
-So we defined the problem as **feasibility**, not recommendation quality. The question is not "are these good places?" but "can a foreign visitor who does not read Korean actually do this day, in this order, on this date?"
+Before building anything we gave the same constrained request (vegetarian, English only, K-pop, traditional culture, relaxed pace) to **8 different LLMs**. The places were plausible, but constraints were dropped and no model reasoned about opening days, travel time or how packed a day was. A survey of international students at Hongik University asked what they needed instead: etiquette, places nearby while moving, accurate hours.
 
-Design decisions
-----------------
+So we defined the problem as **feasibility**, not recommendation quality.
+
+**The question:** can a foreign visitor who does not read Korean actually do this day, in this order, on this date?
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart LR
+    U(["🧳 Traveller chat"]):::input --> C["📝 Collect trip details<br/>dates, areas, diet, pace"]:::ai
+    C --> R["🔍 Retrieve one real course per day<br/>LLM judge can say no match"]:::ai
+    DB[("🚶 90 walked day courses")]:::store --> R
+    R --> P["✍️ Planner<br/>meals first, then Gemini per day"]:::ai
+    MI[("🍽️ 180 Michelin restaurants")]:::store --> P
+    P --> CR{"🧐 Critic<br/>closed? late? no lunch?"}:::rule
+    CR -- "issues" --> RP["🔧 Repair, no LLM<br/>swap, refit, fill"]:::rule
+    RP --> CR
+    CR -- "clean" --> APP["📱 App: itinerary, map, transit, swap"]:::out
+    PF[("🕘 Place facts: hours, closures")]:::store --> CR
+    classDef input fill:#FFF3E0,stroke:#FB8C00,stroke-width:2px,color:#E65100
+    classDef ai fill:#EDE7F6,stroke:#7E57C2,stroke-width:2px,color:#4527A0
+    classDef rule fill:#E8F5E9,stroke:#43A047,stroke-width:2px,color:#1B5E20
+    classDef store fill:#E3F2FD,stroke:#1E88E5,stroke-width:2px,color:#0D47A1
+    classDef out fill:#FCE4EC,stroke:#D81B60,stroke-width:2px,color:#880E4F
+    classDef warn fill:#FFEBEE,stroke:#E53935,stroke-width:2px,color:#B71C1C
+    classDef hw fill:#ECEFF1,stroke:#546E7A,stroke-width:2px,color:#263238
+```
+
+1. **Collect.** The chat asks one question at a time (dates, areas, interests, diet, pace) and fills a typed `TravelState`.
+2. **Retrieve.** For each day, only courses that touch the requested area are candidates. The top three by embedding similarity go to an LLM judge, which picks one or returns `null` when nothing fits, because similarity alone cannot say "no match". Days without a matching course are built by a small ReAct agent with place search and opening-hour tools.
+3. **Plan.** Lunch and dinner are fixed first. Gemini then writes each day in parallel, only from the supplied place list. A validator deletes any place not on the list, enforces requested areas, inserts the meals, trims to the pace limit and computes transit legs.
+4. **Critic and Repair.** The Critic scores the plan and lists issues such as `CLOSED_ON_ASSIGNED_DAY`, `REQUESTED_AREA_UNDER_COVERED`, `NO_MEAL_SLOT` and `DAY_RUNS_LATE`. Repair fixes them in a fixed order without an LLM: cover areas, swap closed places, fill meals, fill thin days, remove duplicates, then move stops to open hours and refit the day to its end time. If a high-severity issue survives, the Replanner rewrites that day once and the result is kept only if the Critic score does not fall.
+
+## 🧭 Design decisions
 
 | Decision | Alternative we rejected | Why |
 | --- | --- | --- |
@@ -37,31 +76,7 @@ Design decisions
 
 The full record of what failed along the way is in [docs/JOURNEY.md](docs/JOURNEY.md). The detailed architecture (Korean) is in [docs/ARCHITECTURE.ko.md](docs/ARCHITECTURE.ko.md).
 
-How it works
-------------
-
-```mermaid
-flowchart LR
-    U[Traveller chat] --> C[Collect and confirm trip details]
-    C --> R[Retrieve one real course per day]
-    R --> P[Planner: meals first, then Gemini writes each day]
-    P --> CR[Critic, Repair, Replanner]
-    CR --> A[App: itinerary, map, transit, swap]
-    DB[(90 day courses)] --> R
-    M[(180 Michelin restaurants)] --> P
-    PF[(Place facts: hours, closures, review labels)] --> R
-    PF --> CR
-    G([Google Places]) --> P
-    G --> CR
-```
-
-1. **Collect.** The chat asks one question at a time (dates, areas, interests, diet, pace) and fills a typed `TravelState`.
-2. **Retrieve.** For each day, only courses that touch the requested area are candidates. The top three by embedding similarity go to an LLM judge, which picks one or returns `null` when nothing fits, because similarity alone cannot say "no match". Days without a matching course are built by a small ReAct agent with place search and opening-hour tools.
-3. **Plan.** Lunch and dinner are fixed first. Gemini then writes each day in parallel, only from the supplied place list. A validator deletes any place not on the list, enforces requested areas, inserts the meals, trims to the pace limit and computes transit legs.
-4. **Critic and Repair.** The Critic scores the plan and lists issues such as `CLOSED_ON_ASSIGNED_DAY`, `REQUESTED_AREA_UNDER_COVERED`, `NO_MEAL_SLOT` and `DAY_RUNS_LATE`. Repair fixes them in a fixed order without an LLM: cover areas, swap closed places, fill meals, fill thin days, remove duplicates, then move stops to open hours and refit the day to its end time. If a high-severity issue survives, the Replanner rewrites that day once and the result is kept only if the Critic score does not fall.
-
-Installation and usage
-----------------------
+## 🚀 Quick start
 
 The back end needs Python 3.11+ and a `.env` file in `backend/` with `GEMINI_API_KEY` and `GOOGLE_API_KEY`. `ODSAY_API_KEY` (transit) and `EGEN_API_KEY` (emergency rooms, Korea Tourism events) are optional. See [backend/README.md](backend/README.md) for every endpoint and key.
 
@@ -77,8 +92,10 @@ The app needs Flutter 3. In debug builds the Android emulator reaches the back e
 
 Release builds must always be given the deployed back end with `--dart-define=API_BASE_URL=https://...`. Forgetting this is exactly what got the first store submission rejected (see below).
 
-Evaluation
-----------
+## 📊 Evaluation
+
+> [!IMPORTANT]
+> In a blind comparison on 9 traveller personas SeoulFit won **all 9** (0.864 vs 0.786). The gain is feasibility: GPT's plans contained **7 permanently closed venues**, SeoulFit's none.
 
 ### What to measure
 
@@ -126,8 +143,7 @@ It showed the direction, but it had three problems that shaped the final benchma
 - Trip purpose fit (did the K-pop fan get K-pop?) is not a metric yet.
 - SeoulFit builds its place facts with the same Google pipeline used for verification, which favours it on OH, AB and CF. This is stated rather than hidden.
 
-What came next
---------------
+## 🔭 What came next
 
 **App release.** The Android build was submitted to ONE store and rejected: "long loading in every feature". The release APK had been built without a production URL, so it fell back to the emulator address `10.0.2.2`, and several HTTP calls had no timeout. On a real phone every request therefore waited forever. We rebuilt with the deployed URL, added timeouts to every network call, and added error states with retry buttons to the screens that used to hang, then resubmitted.
 
@@ -142,8 +158,7 @@ What came next
 3. Write up the evaluation framework, TripTailor extended to intra-city foreign tourism with blind external verification, as a short paper.
 4. Deploy the back end publicly and collect check-in data from real trips to replace synthetic personas.
 
-Repository layout
------------------
+## 🗂️ Repository layout
 
 | Path | Contents |
 | --- | --- |
@@ -156,7 +171,6 @@ Repository layout
 | `docs/JOURNEY.md` | Decision log |
 | `docs/related-work.md` | Related work on LLM itinerary generation and repair |
 
-What I learned
---------------
+## 🧠 What I learned
 
 The model was never the bottleneck. Most of the quality came from data work nobody sees: removing "Karaoke" entries that were categories rather than places, finding which source actually knows when a palace closes, deciding that lunch is chosen before the model writes a word. The other lesson was about evaluation. Our first benchmark looked good, and it was still wrong in a way that mattered, because a metric stuck at 0.5 for both systems is not a tie, it is a missing measurement.
